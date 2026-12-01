@@ -1,79 +1,31 @@
-name: Test and update KalutX
+name: Mirror the KalutX Homebrew formula
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
   schedule:
     - cron: '23 5 * * *'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  formula:
+  mirror:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    outputs:
-      candidate: ${{ steps.formula.outputs.candidate }}
-      changed: ${{ steps.formula.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      - name: Copy the published formula from KalutX
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/update-formula.py
-      - id: formula
         run: |
-          echo "candidate=$(base64 -w0 Formula/kalutx.rb)" >> "$GITHUB_OUTPUT"
+          gh api --header 'Accept: application/vnd.github.raw+json' \
+            'repos/Kalut-AI/KalutX/contents/Formula/kalutx.rb?ref=kalutx' > "$RUNNER_TEMP/kalutx.rb"
+          ruby -c "$RUNNER_TEMP/kalutx.rb"
+          cp "$RUNNER_TEMP/kalutx.rb" Formula/kalutx.rb
           if git diff --quiet -- Formula/kalutx.rb; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-
-  install:
-    needs: formula
-    if: github.event_name != 'schedule' || needs.formula.outputs.changed == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: '1'
-    steps:
-      - if: runner.os == 'Linux'
-        uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022
-        with:
-          stable: true
-      - if: runner.os == 'macOS'
-        run: brew tap kalut-ai/tap
-      - name: Install and test the candidate
-        env:
-          CANDIDATE: ${{ needs.formula.outputs.candidate }}
-        run: |
-          tap="$(brew --repo kalut-ai/tap)"
-          ruby -rbase64 -e 'File.binwrite(ARGV.fetch(0), Base64.strict_decode64(ENV.fetch("CANDIDATE")))' "$tap/Formula/kalutx.rb"
-          brew install --formula kalut-ai/tap/kalutx
-          brew test kalut-ai/tap/kalutx
-
-  update:
-    needs: [formula, install]
-    if: github.ref == 'refs/heads/main' && needs.formula.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - env:
-          CANDIDATE: ${{ needs.formula.outputs.candidate }}
-        run: |
-          echo "$CANDIDATE" | base64 -d > Formula/kalutx.rb
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add Formula/kalutx.rb
-          git commit -m 'Update KalutX to the verified release'
+          git commit -m 'Sync the published KalutX formula'
           git push origin HEAD:main

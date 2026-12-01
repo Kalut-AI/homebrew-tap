@@ -1,17 +1,10 @@
 # Kalut Homebrew tap
 
-Install KalutX on macOS or Linux:
+Existing installations from `kalut-ai/tap` continue to receive formula updates through this compatibility mirror. The install recipe and release tests are maintained in the [KalutX repository](https://github.com/Kalut-AI/KalutX/blob/kalutx/Formula/kalutx.rb).
+
+For a new installation, use KalutX directly.
 
 ```sh
-brew install kalut-ai/tap/kalutx
-kalutx review-mr --help
+brew tap kalut-ai/kalutx https://github.com/Kalut-AI/KalutX.git
+brew install kalut-ai/kalutx/kalutx
 ```
-
-To upgrade an existing installation:
-
-```sh
-brew update
-brew upgrade kalutx
-```
-
-The formula uses the CLI archive published by KalutX, verifies its SHA-256 checksum, and installs the pinned Codex dependency for the machine. The tap checks for promoted releases daily and tests candidate updates on macOS and Linux. [KalutX documentation](https://github.com/Kalut-AI/KalutX/tree/kalutx/kalutx)
