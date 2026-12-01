@@ -1,8 +1,8 @@
 class Kalutx < Formula
   desc "Run policy-governed, multi-agent code reviews with Codex"
   homepage "https://github.com/Kalut-AI/KalutX"
-  url "https://github.com/Kalut-AI/KalutX/releases/download/v1.0.2/kalutx-1.0.2.tgz"
-  sha256 "c3287da396f1c75ae18a406bdcf3d18fb693a9948e7c1bf8b4715ba955bcad9c"
+  url "https://github.com/Kalut-AI/KalutX/releases/download/v1.0.3/kalutx-1.0.3.tgz"
+  sha256 "92f5a5fa66e126838b6d8edacab5a33ca163a366ab5573a976b560e1323aead7"
   license "Apache-2.0"
 
   depends_on "node"
